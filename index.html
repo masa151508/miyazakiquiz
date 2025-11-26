@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宮崎県クイズアプリ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Interフォントを使用 -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fce7f3; /* 薄いピンクの背景 */
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+<div id="quiz-container" class="bg-white p-6 md:p-10 rounded-xl shadow-2xl w-full max-w-lg transition-all duration-300">
+    <h1 class="text-3xl font-extrabold text-pink-700 text-center mb-6">
+        🌴 宮崎県クイズ ☀️
+    </h1>
+    
+    <!-- クイズエリア -->
+    <div id="quiz-area">
+        <!-- 問題がここに動的に挿入されます -->
+    </div>
+    
+    <!-- 結果と操作ボタン -->
+    <div id="controls-area" class="mt-8">
+        <button id="submit-button" onclick="submitAnswer()" 
+                class="w-full bg-pink-600 hover:bg-pink-700 text-white font-bold py-3 rounded-lg transition-colors duration-200 shadow-lg active:shadow-none">
+            回答する
+        </button>
+        
+        <!-- 結果メッセージ -->
+        <p id="result-message" class="text-center mt-4 font-semibold hidden"></p>
+        
+        <!-- スコア表示とリスタートボタン -->
+        <div id="final-results" class="hidden text-center mt-6 p-4 border-2 border-pink-300 rounded-lg bg-pink-50">
+            <h2 class="text-2xl font-bold text-pink-800 mb-2">クイズ終了！</h2>
+            <p id="score-display" class="text-xl font-extrabold text-pink-600 mb-4"></p>
+            <button id="restart-button" onclick="restartQuiz()" 
+                    class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-6 rounded-lg transition-colors duration-200 shadow-md">
+                もう一度プレイ
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // クイズデータ (10問に増加)
+    const questions = [
+        {
+            question: "宮崎県の県木として知られている常緑高木は次のうちどれでしょう？",
+            options: ["桜", "クスノキ", "フェニックス", "ヤシ"],
+            answer: "フェニックス"
+        },
+        {
+            question: "宮崎県の代表的なグルメで、鶏肉を揚げて甘酢に漬け、タルタルソースをかけて食べる料理は何でしょう？",
+            options: ["チキンカツ", "チキン南蛮", "とり天", "手羽先"],
+            answer: "チキン南蛮"
+        },
+        {
+            question: "日向灘に面しており、『鬼の洗濯板』と呼ばれる波状岩が有名な観光地はどこでしょう？",
+            options: ["高千穂峡", "青島", "都井岬", "霧島山"],
+            answer: "青島"
+        },
+        {
+            question: "宮崎県で特に生産が盛んで、夏から秋にかけて出荷される柑橘類は何でしょう？",
+            options: ["日向夏", "みかん", "ポンカン", "デコポン"],
+            answer: "日向夏"
+        },
+        {
+            question: "宮崎市にある、日本神話の神々が祀られていることで知られる神社は何でしょう？",
+            options: ["霧島神宮", "鵜戸神宮", "宮崎神宮", "青島神社"],
+            answer: "宮崎神宮"
+        },
+        {
+            question: "宮崎県で一番高い山は何でしょう？",
+            options: ["霧島山", "祖母山", "韓国岳", "宮之浦岳"],
+            answer: "祖母山"
+        },
+        {
+            question: "宮崎県のソウルフードの一つで、鶏の皮と肉を炭火で焼いた、香ばしい風味の料理は何でしょう？",
+            options: ["宮崎牛ステーキ", "地鶏の炭火焼き", "鶏レバー刺し", "宮崎ラーメン"],
+            answer: "地鶏の炭火焼き"
+        },
+        {
+            question: "宮崎県北部にある、柱状節理の断崖が美しい峡谷で、観光用のボートに乗れる場所はどこでしょう？",
+            options: ["日南海岸", "関之尾滝", "高千穂峡", "えびの高原"],
+            answer: "高千穂峡"
+        },
+        {
+            question: "宮崎県の特産品として有名な、温暖な気候を活かして栽培されるブランドマンゴーの名前は何でしょう？",
+            options: ["太陽のたまご", "完熟金柑たまたま", "シャインマスカット", "佐藤錦"],
+            answer: "太陽のたまご"
+        },
+        {
+            question: "宮崎県の南部、日南海岸沿いにあり、海幸山幸（うみさちやまさち）の神話にまつわる神社で、洞窟の中に本殿があるのはどこでしょう？",
+            options: ["青島神社", "鵜戸神宮", "都農神社", "東霧島神社"],
+            answer: "鵜戸神宮"
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    
+    // DOM要素の取得
+    const quizArea = document.getElementById('quiz-area');
+    const resultMessage = document.getElementById('result-message');
+    const submitButton = document.getElementById('submit-button');
+    const finalResults = document.getElementById('final-results');
+    const scoreDisplay = document.getElementById('score-display');
+
+    // クイズを表示する関数
+    function loadQuiz() {
+        if (currentQuestionIndex < questions.length) {
+            const currentQ = questions[currentQuestionIndex];
+            
+            // 問題と選択肢をHTMLとして生成
+            quizArea.innerHTML = `
+                <div class="mb-4 p-4 bg-pink-100 border border-pink-300 rounded-lg">
+                    <p class="text-lg font-bold text-pink-800">
+                        Q${currentQuestionIndex + 1}: ${currentQ.question}
+                    </p>
+                </div>
+                <div class="options space-y-3">
+                    ${currentQ.options.map((option, index) => `
+                        <label for="option${index}" class="flex items-center p-3 bg-white border border-gray-200 rounded-lg cursor-pointer hover:bg-pink-50 transition-colors duration-150">
+                            <input type="radio" id="option${index}" name="answer" value="${option}" class="form-radio text-pink-600 h-5 w-5 mr-3">
+                            <span class="text-gray-700">${option}</span>
+                        </label>
+                    `).join('')}
+                </div>
+            `;
+            
+            // 状態をリセット
+            resultMessage.classList.add('hidden');
+            submitButton.classList.remove('hidden');
+            submitButton.disabled = false;
+        } else {
+            showResults();
+        }
+    }
+
+    // 回答をチェックする関数
+    function submitAnswer() {
+        const selectedOption = document.querySelector('input[name="answer"]:checked');
+        
+        if (!selectedOption) {
+            resultMessage.textContent = "回答を選択してください！";
+            resultMessage.style.color = '#f59e0b'; // Amber-600
+            resultMessage.classList.remove('hidden');
+            return;
+        }
+
+        const userAnswer = selectedOption.value;
+        const correctAnswer = questions[currentQuestionIndex].answer;
+        
+        // 正誤判定とスコア加算
+        if (userAnswer === correctAnswer) {
+            score++;
+            resultMessage.textContent = "✅ 正解！";
+            resultMessage.style.color = '#10b981'; // Emerald-500
+        } else {
+            resultMessage.textContent = `❌ 不正解！正解は「${correctAnswer}」です。`;
+            resultMessage.style.color = '#ef4444'; // Red-500
+        }
+        
+        resultMessage.classList.remove('hidden');
+        submitButton.disabled = true; // 回答後はボタンを無効化
+        
+        // 選択肢の無効化（不正解の視覚化）
+        document.querySelectorAll('input[name="answer"]').forEach(radio => {
+            radio.disabled = true;
+            const label = radio.closest('label');
+            if (radio.value === correctAnswer) {
+                label.classList.add('bg-green-100', 'border-green-400'); // 正解を緑色にハイライト
+            } else if (radio.checked) {
+                label.classList.add('bg-red-100', 'border-red-400'); // 不正解を赤色にハイライト
+            }
+            label.classList.remove('hover:bg-pink-50');
+        });
+
+        // 2秒後に次の問題へ
+        setTimeout(() => {
+            currentQuestionIndex++;
+            loadQuiz();
+        }, 2000); 
+    }
+
+    // スコアを表示する関数
+    function showResults() {
+        quizArea.innerHTML = '';
+        submitButton.classList.add('hidden');
+        resultMessage.classList.add('hidden');
+        
+        const totalQuestions = questions.length;
+        scoreDisplay.textContent = `${totalQuestions}問中 ${score}問正解！ (${Math.round((score / totalQuestions) * 100)}%)`;
+        finalResults.classList.remove('hidden');
+    }
+
+    // クイズをリスタートする関数
+    function restartQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        finalResults.classList.add('hidden');
+        submitButton.classList.remove('hidden');
+        loadQuiz();
+    }
+
+    // アプリ開始
+    window.onload = loadQuiz;
+</script>
+
+</body>
+</html>
